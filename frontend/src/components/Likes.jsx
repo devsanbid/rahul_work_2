@@ -29,7 +29,9 @@ const Likes = ({ itemId, initialLikesCount = 0, showCount = true }) => {
     }
   };
 
-  const toggleLike = async () => {
+  const toggleLike = async (e) => {
+    e.stopPropagation();
+    
     if (!user) {
       alert('Please login to like items');
       return;

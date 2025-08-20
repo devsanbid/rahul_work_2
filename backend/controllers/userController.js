@@ -32,10 +32,23 @@ export const getUserDashboard = async (req, res) => {
 
 export const updateProfile = async (req, res) => {
   try {
-    const { name, phone, address } = req.body;
+    const { name, phone, address, bio, currentPassword, newPassword } = req.body;
     const user = await User.findByPk(req.user.id);
 
-    await user.update({ name, phone, address });
+    if (newPassword && currentPassword) {
+      const isValidPassword = await user.comparePassword(currentPassword);
+      if (!isValidPassword) {
+        return res.status(400).json({ message: 'Current password is incorrect' });
+      }
+      
+      if (newPassword.length < 6) {
+        return res.status(400).json({ message: 'New password must be at least 6 characters' });
+      }
+      
+      await user.update({ name, phone, address, bio, password: newPassword });
+    } else {
+      await user.update({ name, phone, address, bio });
+    }
 
     res.json({
       message: 'Profile updated successfully',
@@ -45,6 +58,7 @@ export const updateProfile = async (req, res) => {
         email: user.email,
         phone: user.phone,
         address: user.address,
+        bio: user.bio,
         role: user.role
       }
     });

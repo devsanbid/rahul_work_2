@@ -1,5 +1,6 @@
 import User from '../models/User.js';
 import Item from '../models/Item.js';
+import { sequelize } from '../config/database.js';
 
 export const getUserDashboard = async (req, res) => {
   try {
@@ -9,6 +10,25 @@ export const getUserDashboard = async (req, res) => {
     const pendingItems = await Item.count({ where: { userId, status: 'pending' } });
     const approvedItems = await Item.count({ where: { userId, status: 'approved' } });
     const rejectedItems = await Item.count({ where: { userId, status: 'rejected' } });
+    
+    const likesResult = await Item.findOne({
+      where: { userId },
+      attributes: [
+        [sequelize.fn('SUM', sequelize.col('likesCount')), 'totalLikes']
+      ],
+      raw: true
+    });
+    
+    const reviewsResult = await Item.findOne({
+      where: { userId },
+      attributes: [
+        [sequelize.fn('SUM', sequelize.col('reviewsCount')), 'totalReviews']
+      ],
+      raw: true
+    });
+    
+    const totalLikes = likesResult?.totalLikes || 0;
+    const totalReviews = reviewsResult?.totalReviews || 0;
     
     const recentItems = await Item.findAll({
       where: { userId },
@@ -21,7 +41,9 @@ export const getUserDashboard = async (req, res) => {
         totalItems,
         pendingItems,
         approvedItems,
-        rejectedItems
+        rejectedItems,
+        totalLikes,
+        totalReviews
       },
       recentItems
     });
